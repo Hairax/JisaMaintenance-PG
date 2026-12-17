@@ -146,6 +146,87 @@ valor largo y privado.
   minutos) y se registra su Message ID; nunca se registran tokens ni el
   secreto.
 
+### Inicio de sesión con Active Directory
+
+Los usuarios pueden ingresar con su **usuario y contraseña de Windows**, con
+las mismas reglas que EPP e Inocuidad (manual de TI "Inicio de sesión con
+Active Directory"). Se configura en `app\auth-service\.env`; con `AD_HOST`
+vacío (por defecto) todo funciona como antes, solo con la contraseña local.
+
+| Caso | Resultado |
+|---|---|
+| Existe en el AD y la contraseña es correcta | Ingresa con el rol que tiene **en este sistema** |
+| Existe en el AD y la contraseña es incorrecta, o la cuenta está bloqueada, vencida o deshabilitada | **No ingresa** (no se prueba la contraseña local) |
+| No existe en el AD (ej. `admin`) | Contraseña local del sistema |
+| El AD no responde (3 s) o `AD_HOST` vacío | Contraseña local del sistema |
+
+Solo ingresan usuarios **registrados en el sistema**: el AD no entrega roles.
+El campo *Usuario* debe ser el mismo de Windows (ej. `SRengel`, sin
+`JISABOLIVIA\` ni `@jisabolivia.com`; mayúsculas indistintas) y solo admite
+letras, números, punto, guion y guion bajo; con otros caracteres no se
+consulta al AD. La contraseña local de cada usuario queda como respaldo
+para cuando el AD no responda.
+
+**Requisitos:** aprobación del Supervisor de TIC's, LDAPS activo en
+`SVR-DC02` (192.168.5.128, puerto 636) y la contraseña de la cuenta de
+servicio `svc-sistemas`.
+
+**Pasos en el servidor** (PowerShell, en la carpeta del sistema):
+
+1. Verificar que el servidor llega al AD (`TcpTestSucceeded` debe ser `True`):
+   ```powershell
+   Test-NetConnection 192.168.5.128 -Port 636
+   ```
+2. Respaldar el `.env` de auth-service:
+   ```powershell
+   Copy-Item app\auth-service\.env app\auth-service\env-antes-ad.txt
+   ```
+3. Abrir `notepad app\auth-service\.env` y agregar/llenar el bloque
+   `# Active Directory` (ver `.env.example`):
+   ```
+   AD_HOST=192.168.5.128
+   AD_DOMINIO=jisabolivia.com
+   AD_CUENTA=svc-sistemas
+   AD_CLAVE=<contraseña de svc-sistemas>
+   AD_SSL=true
+   AD_VERIFICAR_CERTIFICADO=false
+   ```
+   En `AD_CLAVE` no usar `$`, comillas dobles, `#` ni espacios. La clave la
+   escribe TI directamente: nunca en Git, chats ni correos.
+4. Probar la conexión (no cambia nada; nunca muestra la clave):
+   ```powershell
+   cd app\auth-service
+   node scripts\probar-ad.cjs            # puerto + cuenta de servicio
+   node scripts\probar-ad.cjs SRengel    # además busca a ese usuario
+   cd ..\..
+   ```
+5. Aplicar: `pm2 restart auth-service`. En `pm2 logs auth-service` debe
+   aparecer `Active Directory: ldaps://192.168.5.128:636, dominio
+   jisabolivia.com, ...` (si dice "desactivado", revisar el paso 3).
+6. En **Usuarios**, registrar o editar a cada persona con su usuario de
+   Windows y su rol (la contraseña local sigue siendo obligatoria: solo se
+   usa si el AD no responde).
+7. Probar en `http://192.168.5.5:8095`: ingresar con un usuario de Windows
+   registrado y su contraseña de Windows; luego con una contraseña incorrecta
+   (debe rechazarse); verificar que `admin` sigue ingresando con su
+   contraseña local. En `pm2 logs auth-service` cada ingreso indica si fue
+   "con Active Directory" o "con contraseña local".
+
+**Avisos en `pm2 logs auth-service`** (mientras aparezcan, se ingresa con la
+contraseña local):
+
+| Aviso | Causa |
+|---|---|
+| La cuenta de servicio no pudo entrar al AD | `AD_CUENTA`/`AD_CLAVE` incorrectos, o el 636 no responde |
+| No se pudo buscar el usuario en el AD | La cuenta de servicio no puede leer el directorio (o `AD_BASE_DN` incorrecto) |
+| El AD no respondió al validar credenciales | El controlador no respondió en 3 s |
+| `Strong(er) authentication required` | `AD_SSL=false` (puerto 389): usar `AD_SSL=true` |
+| `Connection timeout` con `AD_SSL=true` | El 636 no responde: firewall o LDAPS (manual de LDAPS de TI) |
+
+**Dejar de usar el AD:** dejar `AD_HOST=` vacío y `pm2 restart
+auth-service`. Todos vuelven a la contraseña local (quien no la conozca no
+podrá ingresar hasta reactivar el AD o hasta que un admin se la cambie).
+
 ### El frontend no necesita `.env`
 
 `app/web-app` calcula sola la URL del gateway a partir de la dirección con la
