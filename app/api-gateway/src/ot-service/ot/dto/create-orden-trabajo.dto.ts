@@ -60,4 +60,14 @@ export class CreateOrdenTrabajoDto {
 
   @IsOptional()
   tecnicos?: number[]; // Nuevo campo opcional para la lista de IDs de técnicos
+
+  // Solicitud de servicio desde la que se crea la OT (queda vinculada).
+  @IsOptional()
+  @IsNumber()
+  solicitudId?: number;
+
+  // Nombre de quien crea la OT, para el historial de la solicitud.
+  @IsOptional()
+  @IsString()
+  solicitudAutor?: string;
 }

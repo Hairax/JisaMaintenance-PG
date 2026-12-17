@@ -6,6 +6,7 @@ import { ObjetoModule } from './objeto/objeto.module';
 import { OtModule } from './ot/ot.module';
 import { InformeModule } from './informe/informe.module';
 import { ProgramacionOtModule } from './programacion-ot/programacion-ot.module';
+import { SolicitudModule } from './solicitud/solicitud.module';
 @Module({
   imports: [
     DatabaseModule,
@@ -15,6 +16,7 @@ import { ProgramacionOtModule } from './programacion-ot/programacion-ot.module';
     OtModule,
     InformeModule,
     ProgramacionOtModule,
+    SolicitudModule,
   ],
   controllers: [],
   providers: [],

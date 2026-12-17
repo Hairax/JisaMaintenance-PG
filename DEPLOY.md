@@ -111,6 +111,41 @@ valor largo y privado.
   servicios en máquinas distintas (en ese caso, `SERVICE_HOST=0.0.0.0` en el
   microservicio para aceptar conexiones de otra máquina).
 
+### Solicitudes de Servicio: adjuntos y correo
+
+- **Adjuntos** (gateway, `app\api-gateway\.env`): con
+  `ADJUNTOS_DESTINO=sharepoint` se guardan en SharePoint, sitio "JISA -
+  Sistemas Internos", biblioteca "Adjuntos Mantenimiento", una carpeta por
+  solicitud (`SS-0001/foto.jpg`), mediante Microsoft Graph (aplicación
+  "JISA-Mantenimiento-Adjuntos", `Sites.Selected` con rol write). El
+  `.env.example` ya trae Tenant, Client y Site ID; falta `SP_CLIENT_SECRET`
+  (el **Valor** del secreto, entregado por TI; solo en el `.env`). Luego
+  `pm2 restart api-gateway --update-env`. Los usuarios abren los archivos
+  desde el sistema; no necesitan permisos en SharePoint.
+  Con `ADJUNTOS_DESTINO=local` (por defecto) van a
+  `app\api-gateway\uploads\solicitudes` (o `ADJUNTOS_DIR`): **incluir esa
+  carpeta en los respaldos**. Los adjuntos que ya estaban en disco se siguen
+  abriendo después de cambiar a SharePoint. `ADJUNTOS_MAX_MB` (por defecto
+  `10`) es el tamaño máximo por archivo.
+- **Correo** (`app\ot-service\.env`, ver `.env.example`): Microsoft 365 con
+  OAuth 2.0 "client credentials", sin contraseña del buzón, según la guía de
+  TI: SMTP `smtp.office365.com:587`, STARTTLS + XOAUTH2, scope
+  `https://outlook.office365.com/.default`, remitente
+  `servicios@jisabolivia.com` (aplicación "JISA - Sistemas Notificaciones").
+  El `.env.example` ya trae `MS_TENANT_ID` y `MS_CLIENT_ID`; falta:
+  1. `MS_CLIENT_SECRET` = el **Valor** del secreto (no su Id.), entregado
+     por TI por canal seguro. **Solo** en el `.env` del servidor: nunca en
+     Git, chats ni correos. Vence el 5/11/2027: renovarlo antes.
+  2. `APP_URL=http://192.168.5.5:8095` y `CORREO_HABILITADO=true`.
+  3. `pm2 restart ot-service --update-env`.
+  4. *Gestión de solicitudes → Correos → Enviar prueba* (admin).
+  El servidor necesita salida a internet hacia `login.microsoftonline.com`
+  (HTTPS 443) y `smtp.office365.com` (puerto 587). Mientras no esté
+  habilitado, los correos quedan registrados como "omitido". Cada correo se
+  reintenta hasta 5 veces ante fallos temporales (1, 5, 15, 60 y 240
+  minutos) y se registra su Message ID; nunca se registran tokens ni el
+  secreto.
+
 ### El frontend no necesita `.env`
 
 `app/web-app` calcula sola la URL del gateway a partir de la dirección con la

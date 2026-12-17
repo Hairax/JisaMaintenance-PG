@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../../../shared/contexts/AuthContext';
+import { AVISO_LOGIN, useAuth } from '../../../shared/contexts/AuthContext';
 import { useTheme } from '../../../shared/contexts/ThemeContext';
 import { LocationState } from '../../../shared/types/navigation';
 import { FaSun, FaMoon, FaEye, FaEyeSlash } from 'react-icons/fa';
@@ -11,7 +11,12 @@ export const LoginPage = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState('');
+  // Aviso pendiente (ej. "Su sesión expiró") dejado al cerrar la sesión.
+  const [error, setError] = useState(() => {
+    const aviso = sessionStorage.getItem(AVISO_LOGIN) ?? '';
+    sessionStorage.removeItem(AVISO_LOGIN);
+    return aviso;
+  });
   const { login } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();

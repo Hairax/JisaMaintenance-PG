@@ -11,6 +11,7 @@ import {
   FaMoon,
   FaCog,
   FaChartLine,
+  FaClipboardList,
 } from 'react-icons/fa';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -18,6 +19,7 @@ import { usePermissions } from '../../hooks/usePermissions';
 import { getRequiredPermission } from '../../permissions/routePermissions';
 import {
   MANAGEMENT_ITEMS,
+  SOLICITUDES_ITEMS,
   REPORTES_CONT_ITEMS,
   KPI_ITEMS,
 } from '../../navigation/navConfig';
@@ -77,6 +79,9 @@ export const Sidebar = () => {
   };
 
   const managementItems = MANAGEMENT_ITEMS.filter((item) => canRoute(item.to));
+  const solicitudesItems = SOLICITUDES_ITEMS.filter((item) =>
+    canRoute(item.to),
+  );
   const reportesContItems = REPORTES_CONT_ITEMS.filter((item) =>
     canRoute(item.to),
   );
@@ -196,6 +201,22 @@ export const Sidebar = () => {
               theme={theme}
             />
           )}
+          {/* --- Solicitudes de servicio (con submenú) --- */}
+          <NavItem
+            icon={<FaClipboardList />}
+            text="Solicitudes"
+            isCollapsed={isCollapsed}
+            isActive={location.pathname.startsWith('/solicitudes')}
+            nestedItems={solicitudesItems}
+            isOpen={openMenu === 'solicitudes'}
+            onToggle={() =>
+              setOpenMenu((prev) =>
+                prev === 'solicitudes' ? null : 'solicitudes',
+              )
+            }
+            colors={colors}
+            theme={theme}
+          />
           {/* --- Gestión (con submenú) --- */}
           {managementItems.length > 0 && (
             <NavItem

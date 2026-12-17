@@ -3,6 +3,7 @@ import { Sidebar } from '../components/sidebar/Sidebar';
 import { BottomNav } from '../components/BottomNav';
 import { useTheme } from '../contexts/ThemeContext';
 import { colors } from '../types/colors';
+import { AvisoCierrePendiente } from '../../features/solicitudes/components/AvisoCierrePendiente';
 
 export const MainLayout = () => {
   const { theme } = useTheme();
@@ -42,6 +43,7 @@ export const MainLayout = () => {
             }}
           >
             <Outlet />
+            <AvisoCierrePendiente />
           </div>
         </main>
 

@@ -3,6 +3,7 @@ import { Repository } from 'typeorm';
 import { OrdenTrabajo } from './entities/ot.entity';
 import { CreateOrdenTrabajoDto } from './dto/create-orden-trabajo.dto';
 import { UpdateOrdenTrabajoDto } from './dto/update-orden-trabajo.dto';
+import { SolicitudService } from '../solicitud/solicitud.service';
 
 @Injectable()
 export class OrdenTrabajoService implements OnModuleInit {
@@ -11,6 +12,7 @@ export class OrdenTrabajoService implements OnModuleInit {
   constructor(
     @Inject('OT_REPOSITORY')
     private readonly repo: Repository<OrdenTrabajo>,
+    private readonly solicitudes: SolicitudService,
   ) {}
 
   // Backfill único (idempotente): las OT que ya estaban 'Cerrada' antes de
@@ -39,11 +41,20 @@ export class OrdenTrabajoService implements OnModuleInit {
   }
 
   async create(dto: CreateOrdenTrabajoDto): Promise<OrdenTrabajo> {
+    const { solicitudId, solicitudAutor, ...datos } = dto;
     const ordenTrabajo = this.repo.create({
-      ...dto,
-      fechaCierre: dto.estado === 'Cerrada' ? new Date() : null,
+      ...datos,
+      fechaCierre: datos.estado === 'Cerrada' ? new Date() : null,
     });
-    return this.repo.save(ordenTrabajo);
+    const guardada = await this.repo.save(ordenTrabajo);
+    // OT creada desde una solicitud de servicio: queda vinculada a ella.
+    if (solicitudId)
+      await this.solicitudes.alCrearOt(
+        solicitudId,
+        guardada.id,
+        solicitudAutor,
+      );
+    return guardada;
   }
   async findAll(): Promise<OrdenTrabajo[]> {
     return this.repo.find({
@@ -79,6 +90,8 @@ export class OrdenTrabajoService implements OnModuleInit {
   async update(id: number, dto: UpdateOrdenTrabajoDto): Promise<OrdenTrabajo> {
     const ordenTrabajo = await this.repo.findOne({ where: { id } });
     if (!ordenTrabajo) throw new Error('Orden de trabajo no encontrada');
+    // merge modifica `ordenTrabajo`: se guarda antes el estado anterior.
+    const estadoAnterior = ordenTrabajo.estado;
 
     const updated = this.repo.merge(ordenTrabajo, dto);
 
@@ -93,7 +106,11 @@ export class OrdenTrabajoService implements OnModuleInit {
       }
     }
 
-    return this.repo.save(updated);
+    const guardada = await this.repo.save(updated);
+    // Al cerrarse la OT, las solicitudes que atendía pasan a Concluido.
+    if (dto.estado === 'Cerrada' && estadoAnterior !== 'Cerrada')
+      await this.solicitudes.alCerrarOt(guardada.id);
+    return guardada;
   }
   async remove(id: number): Promise<void> {
     const ordenTrabajo = await this.repo.findOne({ where: { id } });

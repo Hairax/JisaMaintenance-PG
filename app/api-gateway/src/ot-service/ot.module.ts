@@ -7,6 +7,7 @@ import { DepartamentoHttpController } from './departamento/departamento.controll
 import { OtHttpController } from './ot/ot.controller';
 import { InformeHttpController } from './informe/informe.controller';
 import { ProgramacionOtHttpController } from './programacion-ot/programacion-ot.controller';
+import { SolicitudHttpController } from './solicitud/solicitud.controller';
 @Module({
   imports: [
     ClientsModule.register([
@@ -18,6 +19,15 @@ import { ProgramacionOtHttpController } from './programacion-ot/programacion-ot.
           port: parseInt(process.env.OT_SERVICE_PORT || '3004'),
         },
       },
+      // Solicitudes de servicio: valida la sesión (auth.verify).
+      {
+        name: 'AUTH_SERVICE',
+        transport: Transport.TCP,
+        options: {
+          host: serviceHost(process.env.AUTH_SERVICE_HOST),
+          port: parseInt(process.env.AUTH_SERVICE_PORT || '3001'),
+        },
+      },
     ]),
   ],
   controllers: [
@@ -27,6 +37,7 @@ import { ProgramacionOtHttpController } from './programacion-ot/programacion-ot.
     OtHttpController,
     InformeHttpController,
     ProgramacionOtHttpController,
+    SolicitudHttpController,
   ],
   providers: [],
 })

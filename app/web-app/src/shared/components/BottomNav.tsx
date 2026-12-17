@@ -11,6 +11,7 @@ import {
   FaFileInvoiceDollar,
   FaChartLine,
   FaUserCircle,
+  FaClipboardList,
 } from 'react-icons/fa';
 import { useTheme } from '../../shared/contexts/ThemeContext';
 import { useAuth } from '../../shared/contexts/AuthContext';
@@ -18,12 +19,13 @@ import { usePermissions } from '../hooks/usePermissions';
 import { getRequiredPermission } from '../permissions/routePermissions';
 import {
   MANAGEMENT_ITEMS,
+  SOLICITUDES_ITEMS,
   REPORTES_CONT_ITEMS,
   KPI_ITEMS,
   NavLinkItem,
 } from '../navigation/navConfig';
 
-type MenuKey = 'gestion' | 'reportes' | 'kpis' | 'settings';
+type MenuKey = 'solicitudes' | 'gestion' | 'reportes' | 'kpis' | 'settings';
 
 export const BottomNav = () => {
   const [openMenu, setOpenMenu] = useState<MenuKey | null>(null);
@@ -52,6 +54,9 @@ export const BottomNav = () => {
   };
 
   const managementItems = MANAGEMENT_ITEMS.filter((item) => canRoute(item.to));
+  const solicitudesItems = SOLICITUDES_ITEMS.filter((item) =>
+    canRoute(item.to),
+  );
   const reportesContItems = REPORTES_CONT_ITEMS.filter((item) =>
     canRoute(item.to),
   );
@@ -196,13 +201,15 @@ export const BottomNav = () => {
 
   // Submenú abierto: hoja inferior a todo el ancho (no se sale de pantalla).
   const menuAbierto: { titulo: string; items: NavLinkItem[] } | null =
-    openMenu === 'gestion'
-      ? { titulo: 'Gestión', items: managementItems }
-      : openMenu === 'reportes'
-        ? { titulo: 'Reportes contables', items: reportesContItems }
-        : openMenu === 'kpis'
-          ? { titulo: 'KPIs', items: kpis }
-          : null;
+    openMenu === 'solicitudes'
+      ? { titulo: 'Solicitudes de servicio', items: solicitudesItems }
+      : openMenu === 'gestion'
+        ? { titulo: 'Gestión', items: managementItems }
+        : openMenu === 'reportes'
+          ? { titulo: 'Reportes contables', items: reportesContItems }
+          : openMenu === 'kpis'
+            ? { titulo: 'KPIs', items: kpis }
+            : null;
 
   return (
     <nav
@@ -269,6 +276,12 @@ export const BottomNav = () => {
             </Link>
           </li>
         )}
+        <MenuTrigger
+          menuKey="solicitudes"
+          icon={<FaClipboardList size={18} />}
+          text="Solicitudes"
+          items={solicitudesItems}
+        />
         <MenuTrigger
           menuKey="gestion"
           icon={<FaCogs size={18} />}

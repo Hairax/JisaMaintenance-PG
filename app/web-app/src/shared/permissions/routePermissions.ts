@@ -19,6 +19,8 @@ export const ROUTE_PERMISSIONS: Array<{
   { prefix: '/subunidad', permission: 'verActivos' },
   { prefix: '/tipo-mantenimiento', permission: 'verActivos' },
   { prefix: '/proveedores', permission: 'gestionarProveedores' },
+  // '/solicitudes' (Mis solicitudes) es libre para cualquier usuario.
+  { prefix: '/solicitudes/gestion', permission: 'gestionarSolicitudes' },
   { prefix: '/repuestos', permission: 'verRepuestos' },
   { prefix: '/compras', permission: 'gestionarCompras' },
   { prefix: '/salidas', permission: 'verInventario' },

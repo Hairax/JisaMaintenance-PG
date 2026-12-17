@@ -9,13 +9,16 @@ export class AuthController {
 
   @MessagePattern('auth.login')
   async login(@Payload() loginDto: LoginUserDto) {
-    console.log('🟢 Recibido login', loginDto);
+    // Nunca registrar la contraseña ni el token: solo el usuario.
     try {
       const res = await this.authService.login(loginDto);
-      console.log('✅ Login exitoso', res);
+      console.log(`Login exitoso: ${loginDto?.userName}`);
       return res;
     } catch (error) {
-      console.error('❌ Error en login', error);
+      console.error(
+        `Login fallido: ${loginDto?.userName}`,
+        error instanceof Error ? error.message : '',
+      );
       throw error; // Esto se propaga bien si es HttpException o RpcException
     }
   }
