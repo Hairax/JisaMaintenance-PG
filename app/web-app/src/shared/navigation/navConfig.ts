@@ -26,6 +26,14 @@ export const MANAGEMENT_ITEMS: NavLinkItem[] = [
   { to: '/salidas', text: 'Salidas de Inventario' },
 ];
 
+// Solicitudes de servicio: cualquier usuario crea y ve las suyas; la
+// gestión queda filtrada por permiso como el resto de ítems.
+export const SOLICITUDES_ITEMS: NavLinkItem[] = [
+  { to: '/solicitudes?nueva=1', text: 'Nueva solicitud' },
+  { to: '/solicitudes', text: 'Mis solicitudes' },
+  { to: '/solicitudes/gestion', text: 'Gestión de solicitudes' },
+];
+
 export const REPORTES_CONT_ITEMS: NavLinkItem[] = [
   { to: '/reportes/kardex', text: 'Kardex Valorado de Repuestos' },
   { to: '/reportes/costos', text: 'Costos de Mantenimiento' },

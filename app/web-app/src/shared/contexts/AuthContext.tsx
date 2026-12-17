@@ -14,6 +14,38 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Evento que emite la app cuando la API rechaza la sesión (token vencido o
+// inválido): se cierra la sesión y se vuelve al login.
+export const EVENTO_SESION_EXPIRADA = 'sesion-expirada';
+export const AVISO_LOGIN = 'aviso-login';
+
+/** Vencimiento del JWT (ms), o null si no se puede leer. */
+function vencimientoToken(token: string | null): number | null {
+  try {
+    const payload = JSON.parse(
+      atob(token!.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')),
+    ) as { exp?: number };
+    return payload.exp ? payload.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+// El JWT vence a las 24 h (auth-service). Si al abrir la app ya venció, se
+// descarta la sesión guardada: antes la app seguía "logueada" y solo fallaban
+// las pantallas que validan la sesión (ej. Solicitudes).
+(() => {
+  const venc = vencimientoToken(localStorage.getItem('token'));
+  if (venc !== null && venc <= Date.now()) {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    sessionStorage.setItem(
+      AVISO_LOGIN,
+      'Su sesión expiró. Vuelva a iniciar sesión.',
+    );
+  }
+})();
+
 // Función auxiliar para obtener el usuario inicial de forma segura
 const getInitialUser = (): User | null => {
   const storedUser = localStorage.getItem('user');
@@ -97,6 +129,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     setToken(null);
     setUser(null);
   };
+
+  // Cierre automático al vencer el token (con la app abierta) o cuando la
+  // API avisa que la sesión ya no es válida.
+  useEffect(() => {
+    const expirar = () => {
+      sessionStorage.setItem(
+        AVISO_LOGIN,
+        'Su sesión expiró. Vuelva a iniciar sesión.',
+      );
+      logout();
+    };
+    window.addEventListener(EVENTO_SESION_EXPIRADA, expirar);
+    const venc = vencimientoToken(token);
+    const espera = venc === null ? null : venc - Date.now();
+    // setTimeout admite hasta ~24,8 días.
+    const timer =
+      espera !== null && espera < 2_000_000_000
+        ? setTimeout(expirar, Math.max(0, espera))
+        : undefined;
+    return () => {
+      window.removeEventListener(EVENTO_SESION_EXPIRADA, expirar);
+      if (timer) clearTimeout(timer);
+    };
+  }, [token]);
 
   // Actualiza el usuario en sesión (ej. tras editar el propio perfil) sin
   // pasar por login/logout.

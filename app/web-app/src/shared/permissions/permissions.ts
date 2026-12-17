@@ -43,6 +43,7 @@ export type PermissionKey =
   | 'gestionarCompras'
   | 'verReporteCompras'
   | 'gestionarProveedores'
+  | 'gestionarSolicitudes'
   | 'cambiarContrasenas';
 
 type RoleMap = Record<UserRole, boolean>;
@@ -107,6 +108,9 @@ export const PERMISSIONS_MATRIX: Record<PermissionKey, RoleMap> = {
   // Gestión de proveedores (ver, crear, editar, eliminar e importar por lote):
   // los roles con verInventario más el encargado de compras.
   gestionarProveedores: roles(true, true, true, false, true, true, true, true),
+  // Solicitudes de servicio: cualquier usuario crea y ve las suyas (ruta
+  // libre); revisarlas, priorizarlas y crear la OT es de mantenimiento.
+  gestionarSolicitudes: roles(true, true, false, false, true, false, false, false),
   // Solo el administrador (el backend también lo exige).
   cambiarContrasenas: roles(true, false, false, false, false, false, false, false),
 };

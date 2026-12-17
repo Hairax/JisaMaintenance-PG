@@ -22,6 +22,8 @@ import CostosMantenimientoPage from '../features/reportesCont/CostosMantenimient
 import CostosOrdenesTrabajoPage from '../features/reportesCont/CostosOrdenesTrabajoPage';
 import ComprasMaterialesPage from '../features/reportesCont/ComprasMaterialesPage';
 import ConsumoMaterialesPage from '../features/reportesCont/ConsumoMaterialesPage';
+import { MisSolicitudesPage } from '../features/solicitudes/pages/MisSolicitudesPage';
+import { GestionSolicitudesPage } from '../features/solicitudes/pages/GestionSolicitudesPage';
 import TomaFisicaInventarioPage from '../features/reportesCont/TomaFisicaInventarioPage';
 import MantenimientoPorActivoPage from '../features/reportesCont/MantenimientoPorActivoPage';
 import DashboardPage from '../features/dashboard/pages/DashboardPage';
@@ -58,6 +60,11 @@ export const AppRoutes = () => {
         <Route path="/home" element={<HomePage />} />
         <Route path="/" element={<Navigate to="/home" replace />} />
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/solicitudes" element={<MisSolicitudesPage />} />
+        <Route
+          path="/solicitudes/gestion"
+          element={<GestionSolicitudesPage />}
+        />
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/management/users" element={<UserManagementPage />} />
         <Route path="/management/cost-centers" element={<CoCeManagement />} />

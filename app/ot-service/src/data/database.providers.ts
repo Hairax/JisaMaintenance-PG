@@ -14,6 +14,7 @@ import { Proveedor } from '../ot/entities/proveedor.entity';
 import { Informe } from '../informe/entities/informe.entity';
 import { InformeDetalle } from '../informe/entities/informe-detalle.entity';
 import { ProgramacionOt } from '../programacion-ot/entities/programacion-ot.entity';
+import { SOLICITUD_ENTITIES } from '../solicitud/entities/solicitud.entities';
 
 export const databaseProviders = [
   {
@@ -45,6 +46,7 @@ export const databaseProviders = [
           Informe,
           InformeDetalle,
           ProgramacionOt,
+          ...SOLICITUD_ENTITIES,
         ],
         // synchronize manual (abajo), después de las migraciones previas.
         synchronize: false,

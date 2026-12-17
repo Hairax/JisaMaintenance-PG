@@ -61,4 +61,14 @@ export class CreateOrdenTrabajoDto {
 
   @IsOptional()
   tecnicos?: number[];
+
+  // Solicitud de servicio desde la que se crea la OT (queda vinculada).
+  @IsOptional()
+  @IsNumber()
+  solicitudId?: number;
+
+  // Nombre de quien crea la OT, para el historial de la solicitud.
+  @IsOptional()
+  @IsString()
+  solicitudAutor?: string;
 }

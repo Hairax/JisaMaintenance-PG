@@ -5,6 +5,7 @@ import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { DatabaseModule } from '../data/database.module';
 import { userProviders } from './db/user.providers';
+import { DirectorioActivoService } from './directorio-activo.service';
 
 @Module({
   imports: [
@@ -16,7 +17,7 @@ import { userProviders } from './db/user.providers';
     DatabaseModule,
   ],
   controllers: [AuthController],
-  providers: [...userProviders, AuthService],
+  providers: [...userProviders, DirectorioActivoService, AuthService],
   exports: [AuthService],
 })
 export class AuthModule {}

@@ -9,7 +9,14 @@ import { API_URL } from '../../../shared/config/api';
 
 const API_BASE_URL = `${API_URL}/ots`;
 
-export function useOt() {
+/** OT creada desde una Solicitud de Servicio (queda vinculada a ella). */
+export interface SolicitudOrigen {
+  id: number;
+  autor: string;
+  onCreada: () => void;
+}
+
+export function useOt(solicitudOrigen?: SolicitudOrigen | null) {
   // Estado principal
   const [state, setState] = useState<OTManagementState>({
     ots: [],
@@ -253,10 +260,14 @@ export function useOt() {
   }, [fetchOts]);
 
   // Modal handlers
-  const handleOpenModal = (mode: ModalMode, ot: OrdenTrabajo | null = null) => {
+  const handleOpenModal = (
+    mode: ModalMode,
+    ot: OrdenTrabajo | null = null,
+    precarga: Partial<OrdenTrabajoFormData> = {},
+  ) => {
     const initialFormData =
       mode === 'create'
-        ? {}
+        ? precarga
         : ot
           ? {
               ...ot,
@@ -376,9 +387,11 @@ export function useOt() {
         estado: state.formData.estado || 'Abierta',
         indicacionesEspeciales: state.formData.indicacionesEspeciales,
         tecnicos: state.formData.tecnicos || [],
+        ...(solicitudOrigen && {
+          solicitudId: solicitudOrigen.id,
+          solicitudAutor: solicitudOrigen.autor,
+        }),
       };
-
-      console.log('Enviando datos al crear OT:', dataToSend);
 
       const res = await fetch(API_BASE_URL, {
         method: 'POST',
@@ -388,6 +401,7 @@ export function useOt() {
       if (!res.ok) throw new Error('Error al crear OT');
       await fetchOts();
       handleCloseModal();
+      solicitudOrigen?.onCreada();
     } catch (err) {
       setState((prev) => ({
         ...prev,

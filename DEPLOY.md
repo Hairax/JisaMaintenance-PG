@@ -111,6 +111,122 @@ valor largo y privado.
   servicios en máquinas distintas (en ese caso, `SERVICE_HOST=0.0.0.0` en el
   microservicio para aceptar conexiones de otra máquina).
 
+### Solicitudes de Servicio: adjuntos y correo
+
+- **Adjuntos** (gateway, `app\api-gateway\.env`): con
+  `ADJUNTOS_DESTINO=sharepoint` se guardan en SharePoint, sitio "JISA -
+  Sistemas Internos", biblioteca "Adjuntos Mantenimiento", una carpeta por
+  solicitud (`SS-0001/foto.jpg`), mediante Microsoft Graph (aplicación
+  "JISA-Mantenimiento-Adjuntos", `Sites.Selected` con rol write). El
+  `.env.example` ya trae Tenant, Client y Site ID; falta `SP_CLIENT_SECRET`
+  (el **Valor** del secreto, entregado por TI; solo en el `.env`). Luego
+  `pm2 restart api-gateway --update-env`. Los usuarios abren los archivos
+  desde el sistema; no necesitan permisos en SharePoint.
+  Con `ADJUNTOS_DESTINO=local` (por defecto) van a
+  `app\api-gateway\uploads\solicitudes` (o `ADJUNTOS_DIR`): **incluir esa
+  carpeta en los respaldos**. Los adjuntos que ya estaban en disco se siguen
+  abriendo después de cambiar a SharePoint. `ADJUNTOS_MAX_MB` (por defecto
+  `10`) es el tamaño máximo por archivo.
+- **Correo** (`app\ot-service\.env`, ver `.env.example`): Microsoft 365 con
+  OAuth 2.0 "client credentials", sin contraseña del buzón, según la guía de
+  TI: SMTP `smtp.office365.com:587`, STARTTLS + XOAUTH2, scope
+  `https://outlook.office365.com/.default`, remitente
+  `servicios@jisabolivia.com` (aplicación "JISA - Sistemas Notificaciones").
+  El `.env.example` ya trae `MS_TENANT_ID` y `MS_CLIENT_ID`; falta:
+  1. `MS_CLIENT_SECRET` = el **Valor** del secreto (no su Id.), entregado
+     por TI por canal seguro. **Solo** en el `.env` del servidor: nunca en
+     Git, chats ni correos. Vence el 5/11/2027: renovarlo antes.
+  2. `APP_URL=http://192.168.5.5:8095` y `CORREO_HABILITADO=true`.
+  3. `pm2 restart ot-service --update-env`.
+  4. *Gestión de solicitudes → Correos → Enviar prueba* (admin).
+  El servidor necesita salida a internet hacia `login.microsoftonline.com`
+  (HTTPS 443) y `smtp.office365.com` (puerto 587). Mientras no esté
+  habilitado, los correos quedan registrados como "omitido". Cada correo se
+  reintenta hasta 5 veces ante fallos temporales (1, 5, 15, 60 y 240
+  minutos) y se registra su Message ID; nunca se registran tokens ni el
+  secreto.
+
+### Inicio de sesión con Active Directory
+
+Los usuarios pueden ingresar con su **usuario y contraseña de Windows**, con
+las mismas reglas que EPP e Inocuidad (manual de TI "Inicio de sesión con
+Active Directory"). Se configura en `app\auth-service\.env`; con `AD_HOST`
+vacío (por defecto) todo funciona como antes, solo con la contraseña local.
+
+| Caso | Resultado |
+|---|---|
+| Existe en el AD y la contraseña es correcta | Ingresa con el rol que tiene **en este sistema** |
+| Existe en el AD y la contraseña es incorrecta, o la cuenta está bloqueada, vencida o deshabilitada | **No ingresa** (no se prueba la contraseña local) |
+| No existe en el AD (ej. `admin`) | Contraseña local del sistema |
+| El AD no responde (3 s) o `AD_HOST` vacío | Contraseña local del sistema |
+
+Solo ingresan usuarios **registrados en el sistema**: el AD no entrega roles.
+El campo *Usuario* debe ser el mismo de Windows (ej. `SRengel`, sin
+`JISABOLIVIA\` ni `@jisabolivia.com`; mayúsculas indistintas) y solo admite
+letras, números, punto, guion y guion bajo; con otros caracteres no se
+consulta al AD. La contraseña local de cada usuario queda como respaldo
+para cuando el AD no responda.
+
+**Requisitos:** aprobación del Supervisor de TIC's, LDAPS activo en
+`SVR-DC02` (192.168.5.128, puerto 636) y la contraseña de la cuenta de
+servicio `svc-sistemas`.
+
+**Pasos en el servidor** (PowerShell, en la carpeta del sistema):
+
+1. Verificar que el servidor llega al AD (`TcpTestSucceeded` debe ser `True`):
+   ```powershell
+   Test-NetConnection 192.168.5.128 -Port 636
+   ```
+2. Respaldar el `.env` de auth-service:
+   ```powershell
+   Copy-Item app\auth-service\.env app\auth-service\env-antes-ad.txt
+   ```
+3. Abrir `notepad app\auth-service\.env` y agregar/llenar el bloque
+   `# Active Directory` (ver `.env.example`):
+   ```
+   AD_HOST=192.168.5.128
+   AD_DOMINIO=jisabolivia.com
+   AD_CUENTA=svc-sistemas
+   AD_CLAVE=<contraseña de svc-sistemas>
+   AD_SSL=true
+   AD_VERIFICAR_CERTIFICADO=false
+   ```
+   En `AD_CLAVE` no usar `$`, comillas dobles, `#` ni espacios. La clave la
+   escribe TI directamente: nunca en Git, chats ni correos.
+4. Probar la conexión (no cambia nada; nunca muestra la clave):
+   ```powershell
+   cd app\auth-service
+   node scripts\probar-ad.cjs            # puerto + cuenta de servicio
+   node scripts\probar-ad.cjs SRengel    # además busca a ese usuario
+   cd ..\..
+   ```
+5. Aplicar: `pm2 restart auth-service`. En `pm2 logs auth-service` debe
+   aparecer `Active Directory: ldaps://192.168.5.128:636, dominio
+   jisabolivia.com, ...` (si dice "desactivado", revisar el paso 3).
+6. En **Usuarios**, registrar o editar a cada persona con su usuario de
+   Windows y su rol (la contraseña local sigue siendo obligatoria: solo se
+   usa si el AD no responde).
+7. Probar en `http://192.168.5.5:8095`: ingresar con un usuario de Windows
+   registrado y su contraseña de Windows; luego con una contraseña incorrecta
+   (debe rechazarse); verificar que `admin` sigue ingresando con su
+   contraseña local. En `pm2 logs auth-service` cada ingreso indica si fue
+   "con Active Directory" o "con contraseña local".
+
+**Avisos en `pm2 logs auth-service`** (mientras aparezcan, se ingresa con la
+contraseña local):
+
+| Aviso | Causa |
+|---|---|
+| La cuenta de servicio no pudo entrar al AD | `AD_CUENTA`/`AD_CLAVE` incorrectos, o el 636 no responde |
+| No se pudo buscar el usuario en el AD | La cuenta de servicio no puede leer el directorio (o `AD_BASE_DN` incorrecto) |
+| El AD no respondió al validar credenciales | El controlador no respondió en 3 s |
+| `Strong(er) authentication required` | `AD_SSL=false` (puerto 389): usar `AD_SSL=true` |
+| `Connection timeout` con `AD_SSL=true` | El 636 no responde: firewall o LDAPS (manual de LDAPS de TI) |
+
+**Dejar de usar el AD:** dejar `AD_HOST=` vacío y `pm2 restart
+auth-service`. Todos vuelven a la contraseña local (quien no la conozca no
+podrá ingresar hasta reactivar el AD o hasta que un admin se la cambie).
+
 ### El frontend no necesita `.env`
 
 `app/web-app` calcula sola la URL del gateway a partir de la dirección con la

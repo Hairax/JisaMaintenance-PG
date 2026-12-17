@@ -1,4 +1,8 @@
 import React from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../../../shared/contexts/AuthContext';
+import { api as apiSolicitudes } from '../../solicitudes/api';
+import { Solicitud } from '../../solicitudes/types';
 import { ManagementPage } from '../../../shared/components/management/ManagementPage';
 import { FaClipboardList } from 'react-icons/fa';
 import { filtrarPorTexto } from '../../../shared/utils/search';
@@ -21,6 +25,14 @@ export const colors = {
 export const OtPage: React.FC = () => {
   const { theme } = useTheme();
   const [busqueda, setBusqueda] = React.useState('');
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const [params, setParams] = useSearchParams();
+  // OT creada desde una Solicitud de Servicio (/ot?desdeSolicitud=ID): el
+  // formulario se abre con los datos de la solicitud y, al guardar, la OT
+  // queda vinculada y se vuelve a la solicitud.
+  const [origen, setOrigen] = React.useState<Solicitud | null>(null);
+  const [errorOrigen, setErrorOrigen] = React.useState<string | null>(null);
   const {
     state,
     handleOpenModal,
@@ -39,7 +51,42 @@ export const OtPage: React.FC = () => {
     objetos,
     supervisores,
     subUnidades,
-  } = useOt();
+  } = useOt(
+    origen
+      ? {
+          id: origen.id,
+          autor: [user?.name, user?.lastName].filter(Boolean).join(' '),
+          onCreada: () => {
+            const id = origen.id;
+            setOrigen(null);
+            navigate(`/solicitudes/gestion?ver=${id}`);
+          },
+        }
+      : null,
+  );
+
+  const desdeSolicitud = params.get('desdeSolicitud');
+  React.useEffect(() => {
+    if (!desdeSolicitud) return;
+    setParams({}, { replace: true });
+    apiSolicitudes
+      .una(Number(desdeSolicitud))
+      .then((s) => {
+        setOrigen(s);
+        const ahora = new Date();
+        ahora.setMinutes(ahora.getMinutes() - ahora.getTimezoneOffset());
+        handleOpenModal('create', null, {
+          descripcionTarea: `[${s.numero}] ${s.descripcion}`,
+          indicacionesEspeciales: `Ubicación: ${s.ubicacion}. Solicitante: ${s.solicitante.nombre} (${s.area}).`,
+          tipoEjecucion: 'correctivo',
+          supervisor_id: s.responsableId,
+          fechaHora: ahora.toISOString().slice(0, 16),
+          estado: 'Abierta',
+        });
+      })
+      .catch((e: Error) => setErrorOrigen(e.message));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [desdeSolicitud]);
 
   // Estilos de la página según el tema
 
@@ -71,6 +118,36 @@ export const OtPage: React.FC = () => {
         onAdd={() => handleOpenModal('create')}
         addLabel="Nueva OT"
       >
+        {(origen || errorOrigen) && (
+          <div
+            className="mx-4 mt-4 px-4 py-3 rounded-lg text-sm border"
+            style={{
+              background: errorOrigen
+                ? 'rgba(211,47,47,0.08)'
+                : 'var(--app-accent-soft)',
+              borderColor: errorOrigen
+                ? 'rgba(211,47,47,0.35)'
+                : 'rgba(251,175,17,0.5)',
+            }}
+          >
+            {errorOrigen
+              ? `No se pudo cargar la solicitud: ${errorOrigen}`
+              : `Creando una OT desde la solicitud ${origen?.numero}. Complete los datos que faltan (tipo, centro de costo, proceso, máquina, objeto...). Al guardar, la solicitud queda vinculada a la OT.`}{' '}
+            <button
+              type="button"
+              className="underline font-semibold"
+              onClick={() => {
+                const id = origen?.id;
+                setOrigen(null);
+                setErrorOrigen(null);
+                handleCloseModal();
+                if (id) navigate(`/solicitudes/gestion?ver=${id}`);
+              }}
+            >
+              Volver a la solicitud
+            </button>
+          </div>
+        )}
         <OtTable
           ots={filtrados}
           onViewOt={(ot) => handleOpenModal('view', ot)}
